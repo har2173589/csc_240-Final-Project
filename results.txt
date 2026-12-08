@@ -1,0 +1,249 @@
+Ticket Experiment Results
+=========================
+
+Run date: December 8, 2026 at 12:29 MST
+
+Summary
+-------
+
+- Source file: ticket_experiments.rs
+- Source changes: none
+- Experiment parameter changes: none
+- Compilation: succeeded with optimization enabled (-O)
+- Correctness experiment: passed, exit status 0
+- Performance experiment: passed, exit status 0
+
+System Information
+------------------
+
+- Hardware: MacBook Air (Mac15,13), Apple M3
+- CPU cores: 8 total (4 performance, 4 efficiency)
+- Memory: 16 GB
+- Architecture: arm64
+- OS: macOS 26.6.2, build 25G83
+- Rust compiler: rustc 1.100.1 (20ddd0171 2026-11-25)
+- Rust host: aarch64-apple-darwin
+- LLVM: 23.1.5
+
+Expected vs. Actual Results
+---------------------------
+
+The expected correctness results are encoded as assertions in the source. All
+assertions passed.
+
+1. Sequential correctness cases
+   Expected: the seven requests should produce confirmed, confirmed,
+   not-enough-seats, confirmed, sold-out, invalid-quantity, and
+   invalid-quantity outcomes, ending with 0 seats.
+   Actual: exactly matched. Confirmed sales were 4, 4, and 2 seats; the other
+   requests sold 0 seats; 0 seats remained.
+
+2. Concurrent run: capacity=100, requests=1000, quantity=1
+   Expected: 100/100 repetitions pass, with 100 confirmed, 900 rejected, and
+   0 remaining.
+   Actual: exactly matched. Mean internal time was 0.261 ms. Total external
+   correctness-mode time, including every correctness experiment, was 0.22 s.
+
+3. Concurrent run: capacity=50, requests=200, quantity=2
+   Expected: 100/100 repetitions pass, with 25 confirmed, 175 rejected, and
+   0 remaining.
+   Actual: exactly matched. Mean internal time was 0.173 ms.
+
+4. Mixed-quantity invariant test
+   Expected: all 100 repetitions preserve the ticket-count invariants.
+   Actual: 100/100 invariant checks passed.
+
+5. Mixed demonstration
+   Expected: the source asserts ticket-count invariants but does not require a
+   fixed customer ordering because requests run concurrently.
+   Actual: 3 confirmed, 4 rejected, 0 remaining, internal time 0.060 ms. This
+   run happened to produce the same per-customer outcomes as the sequential
+   test.
+
+6. Performance experiments
+   Expected: every size passes 10/10 repetitions with 100 confirmed, all
+   remaining requests rejected, and 0 seats remaining. The source specifies no
+   expected timing thresholds.
+   Actual: every size exactly matched the expected counts and invariants.
+   Measured internal times were:
+     - 100 requests: median 0.128 ms, min 0.126 ms, max 0.231 ms
+     - 1,000 requests: median 0.133 ms, min 0.123 ms, max 0.202 ms
+     - 5,000 requests: median 0.237 ms, min 0.167 ms, max 0.304 ms
+     - 10,000 requests: median 0.364 ms, min 0.329 ms, max 0.396 ms
+   Total external performance-mode time was 0.01 s.
+
+Errors Encountered
+------------------
+
+1. The first compilation attempt failed because rustc was not installed or on
+   PATH (exit status 127). The experiment executable therefore did not exist,
+   and both attempted runs also returned exit status 127.
+2. An isolated minimal Rust toolchain was installed under this project without
+   changing the source. The next attempt failed because the rustup shim tried
+   to use /Users/harshraghuwanshi/.rustup, which the sandbox could not create
+   (exit status 1). Both attempted runs again returned exit status 127 because
+   compilation had failed.
+3. Setting RUSTUP_HOME and CARGO_HOME to the isolated project directories fixed
+   the environment issue. Compilation and both experiment modes then completed
+   successfully. No compiler errors, program panics, or assertion failures
+   occurred in the successful run.
+4. system_profiler printed "Error fetching hw.cpufamily: -1" but still returned
+   the requested hardware fields. This did not affect compilation or execution.
+
+Complete Successful Terminal Output
+-----------------------------------
+
+$ date
+Tue Dec  8 12:29:09 MST 2026
+
+$ sw_vers
+ProductName:		macOS
+ProductVersion:		26.6.2
+BuildVersion:		25G83
+
+$ uname -m
+arm64
+
+$ system_profiler SPHardwareDataType (selected fields)
+2026-12-08 12:29:09.777 system_profiler[3047:7435677] Error fetching hw.cpufamily: -1
+      Model Name: MacBook Air
+      Model Identifier: Mac15,13
+      Chip: Apple M3
+      Total Number of Cores: 8 (4 Performance and 4 Efficiency)
+      Memory: 16 GB
+
+$ RUSTUP_HOME=./.rustup CARGO_HOME=./.cargo ./.cargo/bin/rustc --version --verbose
+rustc 1.100.1 (20ddd0171 2026-11-25)
+binary: rustc
+commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+commit-date: 2026-11-25
+host: aarch64-apple-darwin
+release: 1.100.1
+LLVM version: 23.1.5
+
+$ RUSTUP_HOME=./.rustup CARGO_HOME=./.cargo ./.cargo/bin/rustc -O ticket_experiments.rs -o ticket_experiments
+compile_exit_status=0
+
+$ /usr/bin/time -p ./ticket_experiments correctness
+A: qty=4, confirmed, sold=4, remaining=6
+B: qty=4, confirmed, sold=4, remaining=2
+C: qty=3, not enough seats, sold=0, remaining=2
+D: qty=2, confirmed, sold=2, remaining=0
+E: qty=1, sold out, sold=0, remaining=0
+F: qty=0, invalid quantity, sold=0, remaining=0
+G: qty=5, invalid quantity, sold=0, remaining=0
+capacity=100, requests=1000, qty=1: 100/100 passed; confirmed=100, rejected=900, remaining=0, mean_ms=0.261
+capacity=50, requests=200, qty=2: 100/100 passed; confirmed=25, rejected=175, remaining=0, mean_ms=0.173
+Mixed quantities: 100/100 invariant checks passed
+Customer 0: requested 4, confirmed, sold 4
+Customer 1: requested 4, confirmed, sold 4
+Customer 2: requested 3, not enough seats, sold 0
+Customer 3: requested 2, confirmed, sold 2
+Customer 4: requested 1, sold out, sold 0
+Customer 5: requested 0, invalid quantity, sold 0
+Customer 6: requested 5, invalid quantity, sold 0
+Mixed demo: confirmed=3, rejected=4, remaining=0, ms=0.060
+real 0.22
+user 0.03
+sys 0.10
+correctness_exit_status=0
+
+$ /usr/bin/time -p ./ticket_experiments performance
+requests=100, confirmed=100, rejected=0, remaining=0, 10/10 passed, median_ms=0.128, min_ms=0.126, max_ms=0.231
+requests=1000, confirmed=100, rejected=900, remaining=0, 10/10 passed, median_ms=0.133, min_ms=0.123, max_ms=0.202
+requests=5000, confirmed=100, rejected=4900, remaining=0, 10/10 passed, median_ms=0.237, min_ms=0.167, max_ms=0.304
+requests=10000, confirmed=100, rejected=9900, remaining=0, 10/10 passed, median_ms=0.364, min_ms=0.329, max_ms=0.396
+real 0.01
+user 0.00
+sys 0.02
+performance_exit_status=0
+
+Failed Setup Attempt Output
+---------------------------
+
+First attempt (rustc unavailable):
+
+$ date
+Tue Dec  8 12:27:37 MST 2026
+
+$ sw_vers
+ProductName:		macOS
+ProductVersion:		26.6.2
+BuildVersion:		25G83
+
+$ uname -m
+arm64
+
+$ system_profiler SPHardwareDataType (selected fields)
+2026-12-08 12:27:38.208 system_profiler[2913:7433527] Error fetching hw.cpufamily: -1
+      Model Name: MacBook Air
+      Model Identifier: Mac15,13
+      Chip: Apple M3
+      Total Number of Cores: 8 (4 Performance and 4 Efficiency)
+      Memory: 16 GB
+
+$ rustc --version --verbose
+zsh:15: command not found: rustc
+
+$ rustc -O ticket_experiments.rs -o ticket_experiments
+zsh:18: command not found: rustc
+compile_exit_status=127
+
+$ /usr/bin/time -p ./ticket_experiments correctness
+time: ./ticket_experiments: No such file or directory
+real 0.00
+user 0.00
+sys 0.00
+correctness_exit_status=127
+
+$ /usr/bin/time -p ./ticket_experiments performance
+time: ./ticket_experiments: No such file or directory
+real 0.00
+user 0.00
+sys 0.00
+performance_exit_status=127
+
+Second attempt (rustup home not explicitly set):
+
+$ date
+Tue Dec  8 12:28:57 MST 2026
+
+$ sw_vers
+ProductName:		macOS
+ProductVersion:		26.6.2
+BuildVersion:		25G83
+
+$ uname -m
+arm64
+
+$ system_profiler SPHardwareDataType (selected fields)
+2026-12-08 12:28:57.893 system_profiler[3026:7435457] Error fetching hw.cpufamily: -1
+      Model Name: MacBook Air
+      Model Identifier: Mac15,13
+      Chip: Apple M3
+      Total Number of Cores: 8 (4 Performance and 4 Efficiency)
+      Memory: 16 GB
+
+$ ./.cargo/bin/rustc --version --verbose
+error: could not create home directory: '/Users/harshraghuwanshi/.rustup'
+
+Caused by:
+    Operation not permitted (os error 1)
+
+$ ./.cargo/bin/rustc -O ticket_experiments.rs -o ticket_experiments
+error: could not create home directory: '/Users/harshraghuwanshi/.rustup': Operation not permitted (os error 1)
+compile_exit_status=1
+
+$ /usr/bin/time -p ./ticket_experiments correctness
+time: ./ticket_experiments: No such file or directory
+real 0.00
+user 0.00
+sys 0.00
+correctness_exit_status=127
+
+$ /usr/bin/time -p ./ticket_experiments performance
+time: ./ticket_experiments: No such file or directory
+real 0.00
+user 0.00
+sys 0.00
+performance_exit_status=127
