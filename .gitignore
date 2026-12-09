@@ -1,3 +1,43 @@
+# OS / editor junk
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Claude Code personal files
+.claude/settings.local.json
+.claude/.session-*
+
+# Local Rust toolchain installed for this project
 .cargo/
 .rustup/
-ticket_experiments
+
+# Build output and dependencies
+node_modules/
+target/
+build/
+dist/
+out/
+bin/
+obj/
+_build/
+deps/
+.stack-work/
+dist-newstyle/
+zig-cache/
+.zig-cache/
+nimcache/
+__pycache__/
+*.pyc
+*.class
+*.o
+*.obj
+*.exe
+*.hi
+*.beam
+*.cmi
+*.cmo
+*.cmx
+
+# Earlier root-level build output
+/ticket_experiments
